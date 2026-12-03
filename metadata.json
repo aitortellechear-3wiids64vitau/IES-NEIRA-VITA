@@ -1,0 +1,8 @@
+{
+  "name": "Remix IES Cervantes: Director de Instituto",
+  "description": "Simulador en primera persona de director de instituto: pon partes disciplinarios, fírmalos y envíalos a los padres, o recorre sus tres plantas, clases, comedor, cafetería, sala de profesores y patio de fútbol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,38 @@
+name: Compilar PS Vita VPK (IES ADRIAN NEIRA)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-vpk:
+    name: Compilar IESAdrianNeiraVita.vpk
+    runs-on: ubuntu-latest
+    container:
+      image: vitasdk/vitasdk:latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias VitaSDK (libmathneon, vitaShaRK, mbedtls)
+        run: |
+          vdpm install libmathneon vitaShaRK mbedtls
+
+      - name: Compilar e instalar vitaGL
+        run: |
+          git clone --depth 1 https://github.com/Rinnegatamante/vitaGL.git /tmp/vitaGL
+          make -C /tmp/vitaGL -j"$(nproc)" install
+
+      - name: Compilar IESAdrianNeiraVita.vpk (con soporte wss:// + ws://)
+        run: |
+          cd psvita
+          cmake -B build -DUSE_MBEDTLS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+
+      - name: Subir VPK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: IESAdrianNeiraVita-vpk
+          path: psvita/build/IESAdrianNeiraVita.vpk
+          if-no-files-found: error
