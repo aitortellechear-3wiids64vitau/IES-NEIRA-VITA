@@ -49,7 +49,7 @@ void VitaRenderer::shutdown() {
     glDeleteTextures(1, &fontTexId_);
     fontTexId_ = 0;
   }
-  vglEnd();
+  // vitaGL no expone vglEnd(); la limpieza de recursos se hace arriba.
 }
 
 void VitaRenderer::initFontTexture() {
