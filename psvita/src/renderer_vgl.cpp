@@ -99,8 +99,19 @@ void VitaRenderer::setPerspective(float fovDeg, float aspect, float zNear, float
 
 void VitaRenderer::setOrtho2D() {
   glMatrixMode(GL_PROJECTION);
-  glLoadIdentity();
-  glOrtho(0.0, VITA_SCREEN_W, VITA_SCREEN_H, 0.0, -1.0, 1.0);
+  const float l = 0.0f;
+  const float r = static_cast<float>(VITA_SCREEN_W);
+  const float b = static_cast<float>(VITA_SCREEN_H);
+  const float t = 0.0f;
+  const float n = -1.0f;
+  const float f = 1.0f;
+  const float m[16] = {
+    2.0f / (r - l), 0.0f, 0.0f, 0.0f,
+    0.0f, 2.0f / (t - b), 0.0f, 0.0f,
+    0.0f, 0.0f, -2.0f / (f - n), 0.0f,
+    -(r + l) / (r - l), -(t + b) / (t - b), -(f + n) / (f - n), 1.0f
+  };
+  glLoadMatrixf(m);
   glMatrixMode(GL_MODELVIEW);
   glLoadIdentity();
 }

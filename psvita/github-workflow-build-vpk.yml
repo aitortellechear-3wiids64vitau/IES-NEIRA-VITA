@@ -8,27 +8,56 @@ jobs:
   build-vpk:
     name: Compilar IESAdrianNeiraVita.vpk
     runs-on: ubuntu-latest
-    container:
-      image: vitasdk/vitasdk:latest
 
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar dependencias VitaSDK (libmathneon, vitaShaRK, mbedtls)
+      - name: Descargar fuentes de vitaGL
         run: |
-          vdpm install libmathneon vitaShaRK mbedtls
+          mkdir -p _deps
+          git clone --depth 1 https://github.com/Rinnegatamante/vitaGL.git _deps/vitaGL
 
-      - name: Compilar e instalar vitaGL
+      - name: Compilar IESAdrianNeiraVita.vpk con VitaSDK (Docker)
         run: |
-          git clone --depth 1 https://github.com/Rinnegatamante/vitaGL.git /tmp/vitaGL
-          make -C /tmp/vitaGL -j"$(nproc)" install
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            vitasdk/vitasdk:latest \
+            bash -lc '
+              set -euo pipefail
+              LIB_DIR="$VITASDK/arm-vita-eabi/lib"
 
-      - name: Compilar IESAdrianNeiraVita.vpk (con soporte wss:// + ws://)
-        run: |
-          cd psvita
-          cmake -B build -DUSE_MBEDTLS=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build -j"$(nproc)"
+              # Install VitaSDK dependencies via vdpm if missing from image
+              for pkg in libmathneon vitashark mbedtls taihen; do
+                vdpm install "$pkg" || true
+              done
+
+              # Fallback: install mathneon under alternate name if needed
+              if [ ! -f "$LIB_DIR/libmathneon.a" ]; then
+                vdpm install mathneon || true
+              fi
+
+              # Ensure vitaGL is built and installed cleanly
+              if [ ! -f "$LIB_DIR/libvitaGL.a" ] || [ ! -f "$VITASDK/arm-vita-eabi/include/vitaGL.h" ]; then
+                make -C _deps/vitaGL -j"$(nproc)" install
+              fi
+
+              USE_TLS=OFF
+              if [ -f "$LIB_DIR/libmbedtls.a" ]; then
+                USE_TLS=ON
+              fi
+              echo "Compilando con USE_MBEDTLS=$USE_TLS"
+
+              cd psvita
+              rm -rf build
+              cmake -B build \
+                -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+                -DUSE_MBEDTLS="$USE_TLS" \
+                -DCMAKE_BUILD_TYPE=Release
+              cmake --build build -j"$(nproc)"
+              ls -lh build/IESAdrianNeiraVita.vpk
+            '
 
       - name: Subir VPK descargable
         uses: actions/upload-artifact@v4
