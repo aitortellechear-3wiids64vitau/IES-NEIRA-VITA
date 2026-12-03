@@ -49,12 +49,12 @@ target_link_libraries(${PROJECT_NAME}
   SceSysmodule_stub
   SceIme_stub
   SceAppUtil_stub
+  SceAppMgr_stub
   SceCommonDialog_stub
   SceAudio_stub
   SceRtc_stub
   mathneon
   m
-  pthread
 )
 
 if(USE_MBEDTLS)
@@ -64,6 +64,14 @@ if(USE_MBEDTLS)
     mbedcrypto
   )
 endif()
+
+# Keep pthread after all static libraries that reference its mutex functions.
+# Pull the Vita pthread archive in whole so libstdc++/mbedTLS thread symbols resolve.
+target_link_libraries(${PROJECT_NAME}
+  -Wl,--whole-archive
+  pthread
+  -Wl,--no-whole-archive
+)
 
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME} UNSAFE)
 
